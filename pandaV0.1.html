@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32 PENTEST SUITE</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+        
+        :root {
+            --bg-primary: #0a0e27;
+            --bg-secondary: #1a1f3a;
+            --neon-green: #00ff41;
+            --neon-cyan: #00d9ff;
+            --neon-pink: #ff006e;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --success: #00ff41;
+            --warning: #ffaa00;
+            --error: #ff0040;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+        
+        #matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.1;
+        }
+        
+        .cyber-header {
+            background: rgba(26, 31, 58, 0.95);
+            border-bottom: 2px solid var(--neon-cyan);
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .cyber-header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2em;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 0 20px var(--neon-green);
+        }
+        
+        .status-bar {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 15px;
+            font-size: 0.9em;
+        }
+        
+        #esp-status {
+            color: var(--success);
+            font-weight: bold;
+        }
+        
+        .cyber-nav {
+            display: flex;
+            background: rgba(26, 31, 58, 0.95);
+            border-bottom: 2px solid var(--neon-cyan);
+            list-style: none;
+        }
+        
+        .cyber-nav-item {
+            flex: 1;
+            text-align: center;
+        }
+        
+        .cyber-nav-item a {
+            display: block;
+            padding: 20px;
+            color: var(--text-primary);
+            text-decoration: none;
+            text-transform: uppercase;
+            font-weight: bold;
+            transition: all 0.3s;
+            position: relative;
+        }
+        
+        .cyber-nav-item.active a {
+            background: rgba(0, 255, 65, 0.1);
+            border-bottom: 2px solid var(--neon-green);
+        }
+        
+        .cyber-nav-item a:hover {
+            background: rgba(0, 255, 65, 0.1);
+            text-shadow: 0 0 10px var(--neon-green);
+        }
+        
+        #app-container {
+            padding: 20px;
+            min-height: calc(100vh - 400px);
+        }
+        
+        .module {
+            display: none;
+        }
+        
+        .module.active {
+            display: block;
+        }
+        
+        .cyber-panel {
+            background: rgba(26, 31, 58, 0.9);
+            border: 1px solid var(--neon-cyan);
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 0 20px rgba(0, 217, 255, 0.1), 0 0 20px rgba(0, 217, 255, 0.2);
+        }
+        
+        .cyber-panel h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-cyan);
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .cyber-button {
+            background: linear-gradient(45deg, var(--neon-green), var(--neon-cyan));
+            border: 2px solid var(--neon-green);
+            color: var(--bg-primary);
+            padding: 12px 24px;
+            text-transform: uppercase;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Share Tech Mono', monospace;
+            width: 100%;
+            margin: 5px 0;
+        }
+        
+        .cyber-button:hover {
+            box-shadow: 0 0 20px var(--neon-green);
+            transform: translateY(-2px);
+        }
+        
+        .cyber-button.danger {
+            background: linear-gradient(45deg, var(--error), var(--neon-pink));
+            border-color: var(--error);
+        }
+        
+        .cyber-input, .cyber-select {
+            background: rgba(10, 14, 39, 0.8);
+            border: 1px solid var(--neon-cyan);
+            color: var(--text-primary);
+            padding: 10px;
+            width: 100%;
+            font-family: 'Share Tech Mono', monospace;
+            margin-bottom: 10px;
+        }
+        
+        .cyber-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(26, 31, 58, 0.5);
+        }
+        
+        .cyber-table thead {
+            background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan));
+            color: var(--bg-primary);
+        }
+        
+        .cyber-table th {
+            padding: 12px;
+            text-align: left;
+            text-transform: uppercase;
+            font-size: 0.85em;
+        }
+        
+        .cyber-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.2);
+        }
+        
+        .cyber-table tr:hover {
+            background: rgba(0, 255, 65, 0.1);
+            cursor: pointer;
+        }
+        
+        .cyber-console {
+            background: #000;
+            border: 2px solid var(--neon-green);
+            padding: 15px;
+            height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            color: var(--neon-green);
+            box-shadow: inset 0 0 30px rgba(0, 255, 65, 0.2);
+        }
+        
+        .log-entry {
+            margin: 2px 0;
+            padding: 2px 5px;
+        }
+        
+        .log-entry.error { color: var(--error); }
+        .log-entry.warning { color: var(--warning); }
+        .log-entry.success { color: var(--success); }
+        .log-entry.info { color: var(--neon-cyan); }
+        
+        .stat-box {
+            background: rgba(10, 14, 39, 0.8);
+            border: 1px solid var(--neon-cyan);
+            padding: 15px;
+            text-align: center;
+            margin: 10px 0;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            color: var(--neon-green);
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.85em;
+            text-transform: uppercase;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            font-size: 0.9em;
+        }
+        
+        .warning-box {
+            background: rgba(255, 0, 64, 0.1);
+            border: 2px solid var(--error);
+            padding: 15px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .warning-box h3 {
+            color: var(--error);
+            margin-bottom: 10px;
+        }
+        
+        #camera-feed {
+            width: 100%;
+            border: 2px solid var(--neon-cyan);
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.3);
+        }
+        
+        @media (max-width: 768px) {
+            .cyber-nav {
+                flex-direction: column;
+            }
+            .cyber-header h1 {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="matrix-bg"></canvas>
+    
+    <header class="cyber-header">
+        <h1>🔒 ESP32 PENETRATION TESTING SUITE</h1>
+        <div class="status-bar">
+            <span>📡 Status: <span id="esp-status">CONNECTING...</span></span>
+            <span>🔋 Heap: <span id="heap-free">0</span> KB</span>
+            <span>⏱ Uptime: <span id="uptime">00:00:00</span></span>
+        </div>
+    </header>
+    
+    <nav>
+        <ul class="cyber-nav">
+            <li class="cyber-nav-item active" data-module="deauth"><a href="#">DEAUTH</a></li>
+            <li class="cyber-nav-item" data-module="eviltwin"><a href="#">EVIL TWIN</a></li>
+            <li class="cyber-nav-item" data-module="camera"><a href="#">SPY CAM</a></li>
+        </ul>
+    </nav>
+    
+    <main id="app-container">
+        <!-- DEAUTH MODULE -->
+        <div id="module-deauth" class="module active">
+            <div class="warning-box">
+                <h3>⚠️ LEGAL WARNING</h3>
+                <p>WiFi deauthentication attacks are ILLEGAL without authorization. Use only on networks you own or have explicit permission to test.</p>
+            </div>
+            
+            <div class="grid-2">
+                <div class="cyber-panel">
+                    <h2>📡 NETWORK SCANNER</h2>
+                    <button class="cyber-button" onclick="scanNetworks()">🔍 SCAN NETWORKS</button>
+                    <div style="margin-top: 15px;">
+                        <table class="cyber-table" id="networks-table">
+                            <thead>
+                                <tr>
+                                    <th>SSID</th>
+                                    <th>CH</th>
+                                    <th>RSSI</th>
+                                    <th>ENC</th>
+                                </tr>
+                            </thead>
+                            <tbody id="networks-list">
+                                <tr><td colspan="4" style="text-align:center;">Click SCAN to start</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="cyber-panel">
+                    <h2>💥 DEAUTH CONTROL</h2>
+                    <div class="form-group">
+                        <label>Target Network:</label>
+                        <select class="cyber-select" id="deauth-target">
+                            <option>Select a network...</option>
+                        </select>
+                    </div>
+                    <button class="cyber-button" onclick="startDeauth()" id="deauth-btn">🔴 START ATTACK</button>
+                    <button class="cyber-button danger" onclick="stopDeauth()" style="display:none" id="stop-deauth-btn">⏹ STOP</button>
+                    
+                    <div class="stat-box">
+                        <div class="stat-value" id="packets-sent">0</div>
+                        <div class="stat-label">Packets Sent</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- EVIL TWIN MODULE -->
+        <div id="module-eviltwin" class="module">
+            <div class="warning-box">
+                <h3>⚠️ LEGAL WARNING</h3>
+                <p>Creating fake access points to capture credentials is ILLEGAL without authorization.</p>
+            </div>
+            
+            <div class="cyber-panel">
+                <h2>🎭 CREATE ACCESS POINT</h2>
+                <div class="form-group">
+                    <label>SSID:</label>
+                    <input type="text" class="cyber-input" id="ap-ssid" placeholder="Free WiFi" maxlength="32">
+                </div>
+                <div class="form-group">
+                    <label>Password (optional):</label>
+                    <input type="password" class="cyber-input" id="ap-password" placeholder="Leave empty for open network">
+                </div>
+                <div class="form-group">
+                    <label>Channel:</label>
+                    <select class="cyber-select" id="ap-channel">
+                        <option value="1">1</option>
+                        <option value="6" selected>6</option>
+                        <option value="11">11</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="ap-hidden"> Hidden Network
+                    </label>
+                </div>
+                <button class="cyber-button" onclick="startEvilTwin()">🚀 START ACCESS POINT</button>
+                <button class="cyber-button danger" onclick="stopEvilTwin()" style="display:none" id="stop-ap-btn">⏹ STOP AP</button>
+            </div>
+        </div>
+        
+        <!-- CAMERA MODULE -->
+        <div id="module-camera" class="module">
+            <div class="cyber-panel">
+                <h2>📷 SPY CAMERA SYSTEM</h2>
+                <div class="grid-2">
+                    <div>
+                        <h3 style="color: var(--neon-cyan);">Camera Controls</h3>
+                        <button class="cyber-button" onclick="startCamera()">▶️ START STREAM</button>
+                        <button class="cyber-button danger" onclick="stopCamera()">⏹ STOP STREAM</button>
+                    </div>
+                    
+                    <div>
+                        <h3 style="color: var(--neon-cyan);">Stream Information</h3>
+                        <div style="background: rgba(10, 14, 39, 0.8); border: 1px solid var(--neon-cyan); padding: 15px;">
+                            <p><strong>Stream URL:</strong></p>
+                            <p style="color: var(--neon-green); word-break: break-all; margin-top: 5px;">http://<span id="stream-url">192.168.4.1</span>/stream</p>
+                            <p style="margin-top: 15px;"><strong>Status:</strong> <span id="camera-status" style="color: var(--warning);">Stopped</span></p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <h3 style="color: var(--neon-cyan);">Live Feed</h3>
+                    <img id="camera-feed" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E%3Crect width='640' height='480' fill='%230a0e27'/%3E%3Ctext x='50%25' y='50%25' fill='%2300d9ff' text-anchor='middle' dy='.3em' font-family='monospace' font-size='24'%3ECamera feed will appear here%3C/text%3E%3C/svg%3E" alt="Camera Feed">
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <footer>
+        <div class="cyber-panel" style="margin: 20px;">
+            <h2>💻 SYSTEM CONSOLE</h2>
+            <div class="cyber-console" id="console">
+                <div class="log-entry success">[SYSTEM] ESP32 Pentest Suite Initialized</div>
+            </div>
+        </div>
+    </footer>
+    
+    <script>
+        // Matrix background
+        const canvas = document.getElementById('matrix-bg');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        const chars = '01アイウエオカキクケコサシスセソ';
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+        
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(10, 14, 39, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#00ff41';
+            ctx.font = fontSize + 'px monospace';
+            
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 50);
+        
+        // WebSocket connection
+        let ws;
+        let selectedNetwork = null;
+        
+        function connectWebSocket() {
+            ws = new WebSocket(`ws://${window.location.hostname}/ws`);
+            
+            ws.onopen = () => {
+                logToConsole('success', 'Connected to ESP32');
+                document.getElementById('esp-status').textContent = 'ONLINE';
+                document.getElementById('esp-status').style.color = 'var(--success)';
+            };
+            
+            ws.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                handleMessage(msg);
+            };
+            
+            ws.onerror = () => {
+                logToConsole('error', 'Connection error');
+            };
+            
+            ws.onclose = () => {
+                document.getElementById('esp-status').textContent = 'OFFLINE';
+                document.getElementById('esp-status').style.color = 'var(--error)';
+                logToConsole('warning', 'Disconnected. Reconnecting...');
+                setTimeout(connectWebSocket, 3000);
+            };
+        }
+        
+        function sendCommand(command, params = {}) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ command, params }));
+            } else {
+                logToConsole('error', 'Not connected to ESP32');
+            }
+        }
+        
+        function handleMessage(msg) {
+            switch(msg.type) {
+                case 'scan_result':
+                    updateNetworkList(msg.networks);
+                    break;
+                case 'deauth_stats':
+                    document.getElementById('packets-sent').textContent = msg.packets_sent;
+                    break;
+                case 'log':
+                    logToConsole(msg.level, msg.message);
+                    break;
+                case 'system_status':
+                    document.getElementById('heap-free').textContent = Math.floor(msg.heap_free / 1024);
+                    updateUptime(msg.uptime);
+                    break;
+            }
+        }
+        
+        function logToConsole(level, message) {
+            const console = document.getElementById('console');
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${level}`;
+            entry.textContent = `[${timestamp}] ${message}`;
+            console.appendChild(entry);
+            console.scrollTop = console.scrollHeight;
+        }
+        
+        function updateUptime(seconds) {
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = seconds % 60;
+            document.getElementById('uptime').textContent = 
+                `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        }
+        
+        // Navigation
+        document.querySelectorAll('.cyber-nav-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                const module = item.dataset.module;
+                
+                document.querySelectorAll('.cyber-nav-item').forEach(i => i.classList.remove('active'));
+                document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+                
+                item.classList.add('active');
+                document.getElementById(`module-${module}`).classList.add('active');
+            });
+        });
+        
+        // Deauth functions
+        function scanNetworks() {
+            sendCommand('scan_networks');
+            logToConsole('info', 'Scanning networks...');
+            document.getElementById('networks-list').innerHTML = '<tr><td colspan="4" style="text-align:center;">Scanning...</td></tr>';
+        }
+        
+        function updateNetworkList(networks) {
+            const tbody = document.getElementById('networks-list');
+            const select = document.getElementById('deauth-target');
+            
+            tbody.innerHTML = '';
+            select.innerHTML = '<option>Select a network...</option>';
+            
+            networks.forEach((net, i) => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${net.ssid || '(Hidden)'}</td>
+                    <td>${net.channel}</td>
+                    <td>${net.rssi} dBm</td>
+                    <td>${net.encryption}</td>
+                `;
+                row.onclick = () => {
+                    selectedNetwork = net;
+                    select.selectedIndex = i + 1;
+                };
+                
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `${net.ssid} (CH${net.channel}, ${net.rssi}dBm)`;
+                option.dataset.network = JSON.stringify(net);
+                select.appendChild(option);
+            });
+        }
+        
+        function startDeauth() {
+            const select = document.getElementById('deauth-target');
+            if (select.selectedIndex === 0) {
+                logToConsole('error', 'Please select a target network');
+                return;
+            }
+            
+            const net = JSON.parse(select.options[select.selectedIndex].dataset.network);
+            sendCommand('start_deauth', {
+                bssid: net.bssid || '00:00:00:00:00:00',
+                channel: net.channel
+            });
+            
+            document.getElementById('deauth-btn').style.display = 'none';
+            document.getElementById('stop-deauth-btn').style.display = 'block';
+        }
+        
+        function stopDeauth() {
+            sendCommand('stop_deauth');
+            document.getElementById('deauth-btn').style.display = 'block';
+            document.getElementById('stop-deauth-btn').style.display = 'none';
+        }
+        
+        // Evil Twin functions
+        function startEvilTwin() {
+            const ssid = document.getElementById('ap-ssid').value;
+            const password = document.getElementById('ap-password').value;
+            const channel = parseInt(document.getElementById('ap-channel').value);
+            const hidden = document.getElementById('ap-hidden').checked;
+            
+            if (!ssid) {
+                logToConsole('error', 'Please enter SSID');
+                return;
+            }
+            
+            sendCommand('start_eviltwin', { ssid, password, channel, hidden });
+            document.getElementById('stop-ap-btn').style.display = 'block';
+        }
+        
+        function stopEvilTwin() {
+            sendCommand('stop_eviltwin');
+            document.getElementById('stop-ap-btn').style.display = 'none';
+        }
+        
+        // Camera functions
+        function startCamera() {
+            const img = document.getElementById('camera-feed');
+            img.src = `http://${window.location.hostname}/stream?t=${Date.now()}`;
+            document.getElementById('camera-status').textContent = 'Streaming';
+            document.getElementById('camera-status').style.color = 'var(--success)';
+            logToConsole('success', 'Camera stream started');
+        }
+        
+        function stopCamera() {
+            const img = document.getElementById('camera-feed');
+            img.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E%3Crect width='640' height='480' fill='%230a0e27'/%3E%3Ctext x='50%25' y='50%25' fill='%2300d9ff' text-anchor='middle' dy='.3em' font-family='monospace' font-size='24'%3ECamera stopped%3C/text%3E%3C/svg%3E";
+            document.getElementById('camera-status').textContent = 'Stopped';
+            document.getElementById('camera-status').style.color = 'var(--warning)';
+            logToConsole('info', 'Camera stream stopped');
+        }
+        
+        // Initialize
+        connectWebSocket();
+        document.getElementById('stream-url').textContent = window.location.hostname;
+    </script>
+</body>
+</html>
